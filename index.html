@@ -1,0 +1,802 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>十月手记</title>
+<meta name="description" content="一个普通的下午。请慢慢向下滑。">
+<style>
+  :root{
+    --t: 0;
+    --bg: #faf7f0;
+    --ink: #1a1816;
+    --muted: #8a8478;
+    --thumb: #d8d2c4;
+    --travel: 1500vh;
+  }
+  *,*::before,*::after{ box-sizing: border-box; }
+  html{ -webkit-text-size-adjust: 100%; scrollbar-width: thin; scrollbar-color: var(--thumb) transparent; }
+  body{
+    margin: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Songti SC","STSong","Noto Serif SC","Source Han Serif SC","SimSun",serif;
+    overflow-x: clip;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::-webkit-scrollbar{ width: 10px; }
+  ::-webkit-scrollbar-track{ background: transparent; }
+  ::-webkit-scrollbar-thumb{ background: var(--thumb); border-radius: 999px; }
+
+  .scroller{ position: relative; height: var(--travel); }
+  .stage{
+    position: sticky; top: 0;
+    height: 100vh; height: 100svh;
+    overflow: hidden;
+    display: grid; place-items: center;
+    isolation: isolate;
+  }
+  .stage.shake{ animation: shake .42s linear; }
+  @keyframes shake{
+    0%{ transform: translate(0,0); }
+    15%{ transform: translate(-9px,4px); }
+    30%{ transform: translate(8px,-6px); }
+    45%{ transform: translate(-6px,-3px); }
+    60%{ transform: translate(5px,5px); }
+    80%{ transform: translate(-3px,2px); }
+    100%{ transform: translate(0,0); }
+  }
+
+  /* 层 */
+  .vignette{
+    position: absolute; inset: 0; z-index: 3; pointer-events: none;
+    background: radial-gradient(120% 95% at 50% 42%, transparent 32%, #000 145%);
+    opacity: calc(var(--t) * 0.85);
+  }
+  .grain{
+    position: absolute; inset: -8%; z-index: 4; pointer-events: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23n)' opacity='.55'/%3E%3C/svg%3E");
+    background-size: 220px 220px;
+    mix-blend-mode: multiply;
+    opacity: calc(0.05 + var(--t) * 0.3);
+    animation: grainShift .55s steps(2) infinite;
+  }
+  .grain.bright{ mix-blend-mode: screen; opacity: calc((var(--t) - .80) * 1.15); }
+  @keyframes grainShift{
+    0%{ transform: translate(0,0); }
+    50%{ transform: translate(-3px,2px); }
+    100%{ transform: translate(2px,-3px); }
+  }
+
+  /* 纸 */
+  .paper{
+    position: relative; z-index: 10;
+    width: min(660px, 86vw);
+    padding-top: clamp(20px, 4vh, 52px);
+    align-self: start;
+    margin-top: clamp(14px, 3vh, 34px);
+  }
+  .paper.deep{ animation: tremble .18s steps(2) infinite; }
+  @keyframes tremble{
+    0%{ transform: translate(var(--jx,0px), var(--jy,0px)); }
+    100%{ transform: translate(calc(var(--jx,0px) * -1), calc(var(--jy,0px) * -1)); }
+  }
+
+  .title{
+    margin: 0 0 10px;
+    font-size: clamp(26px, 5vw, 42px);
+    font-weight: 500;
+    letter-spacing: .2em;
+    line-height: 1.3;
+    color: var(--ink);
+    transition: letter-spacing .5s ease;
+  }
+  .paper.deep .title{ letter-spacing: .42em; }
+
+  .meta{
+    margin: 0 0 26px;
+    font-size: clamp(12px, 1.5vw, 14px);
+    letter-spacing: .18em;
+    color: var(--muted);
+  }
+
+  .lines{ display: block; }
+  .ln{
+    display: none;
+    margin: 0;
+    font-size: clamp(15px, 2vw, 18px);
+    line-height: 1.9;
+    letter-spacing: .05em;
+    color: var(--ink);
+    white-space: pre-wrap;
+  }
+  .ln.on{ display: block; animation: lineIn .4s ease both; }
+  .ln.flick{ animation: flick .34s ease-out both; }
+  .ln.mirror{ transform: scaleX(-1); }
+  @keyframes lineIn{
+    from{ opacity: 0; filter: blur(2px); }
+    to{ opacity: 1; filter: blur(0); }
+  }
+  @keyframes flick{
+    0%{ opacity: 1; }
+    22%{ opacity: .25; filter: blur(1.2px); }
+    45%{ opacity: 1; }
+    68%{ opacity: .45; filter: blur(.7px); }
+    100%{ opacity: 1; filter: none; }
+  }
+
+  /* 人影 */
+  .figure{
+    position: absolute; left: 50%; bottom: 0; z-index: 6;
+    width: min(420px, 78vw); height: 86vh;
+    transform: translate(-50%, 46%);
+    opacity: 0;
+    pointer-events: none;
+    will-change: transform, opacity;
+  }
+  .figure .glowCircle{ opacity: 0; }
+
+  /* 光标后面的东西 */
+  .follower{
+    position: fixed; left: 0; top: 0; z-index: 15;
+    width: 22px; height: 22px; border-radius: 50%;
+    pointer-events: none;
+    opacity: 0;
+    filter: blur(3px);
+    background: radial-gradient(circle, rgba(0,0,0,.75) 0%, rgba(0,0,0,0) 70%);
+    transform: translate(-999px,-999px);
+  }
+
+  /* 提示 */
+  .hint{
+    position: absolute; bottom: 34px; left: 50%; transform: translateX(-50%);
+    z-index: 12;
+    font-size: 12px; letter-spacing: .3em; color: var(--muted);
+    opacity: calc(1 - var(--t) * 10);
+    transition: opacity .3s;
+  }
+  .hint span{ display: block; text-align: center; margin-top: 6px; animation: bob 1.8s ease-in-out infinite; }
+  @keyframes bob{ 0%,100%{ transform: translateY(0); opacity:.6 } 50%{ transform: translateY(5px); opacity:1 } }
+
+  /* 声音开关 */
+  .sound{
+    position: absolute; right: 20px; bottom: 14px; z-index: 31;
+    background: none; border: 0; padding: 4px 2px; cursor: pointer;
+    font-family: inherit; font-size: 11px; letter-spacing: .18em;
+    color: var(--muted); opacity: .7;
+  }
+  .sound:hover{ opacity: 1; }
+
+  /* 页脚版权 */
+  .credit{
+    position: absolute; left: 0; right: 0; bottom: 12px; z-index: 30;
+    text-align: center; font-size: 11px; letter-spacing: .12em;
+    opacity: .55;
+  }
+  .credit a{ color: inherit; text-decoration: none; border-bottom: 1px solid currentColor; }
+
+  /* 终幕 */
+  .final{
+    position: absolute; inset: 0; z-index: 20;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    gap: 26px;
+    background: #060606;
+    color: #ddd8cf;
+    opacity: 0; pointer-events: none;
+  }
+  .final .fline{
+    margin: 0;
+    font-size: clamp(22px, 4.6vw, 40px);
+    letter-spacing: .32em;
+    line-height: 1.6;
+    text-align: center;
+    padding: 0 6vw;
+  }
+  .final .fsub{
+    margin: 0;
+    font-size: clamp(11px, 1.6vw, 13px);
+    letter-spacing: .22em;
+    color: #6d6a63;
+    opacity: 0;
+    transition: opacity .8s ease .2s;
+  }
+  .final.show .fsub{ opacity: 1; }
+
+  /* 闪现 */
+  .jump{
+    position: absolute; inset: 0; z-index: 60;
+    display: grid; place-items: center;
+    background: #000;
+    opacity: 0; pointer-events: none;
+  }
+  .jump.on{ opacity: 1; }
+  .jump svg{ width: min(120vmin, 900px); height: auto; animation: jumpIn .26s ease-out both; }
+  @keyframes jumpIn{
+    from{ transform: scale(1.18) rotate(1deg); filter: blur(5px); }
+    to{ transform: scale(1) rotate(0); filter: blur(0); }
+  }
+
+  @media (max-width: 520px){
+    .paper{ width: 88vw; }
+    .ln{ letter-spacing: .02em; }
+    .meta{ margin-bottom: 18px; }
+  }
+  @media (max-height: 720px){
+    .title{ font-size: clamp(22px, 4.2vh, 34px); margin-bottom: 4px; }
+    .meta{ margin-bottom: 10px; }
+    .paper{ padding-top: 2vh; margin-top: 1vh; }
+    .ln{ font-size: clamp(13px, 2.1vh, 17px); line-height: 1.75; }
+  }
+  @media (prefers-reduced-motion: reduce){
+    .grain, .hint span{ animation: none; }
+  }
+</style>
+</head>
+<body>
+
+<div class="scroller">
+  <section class="stage" id="stage">
+    <div class="vignette" aria-hidden="true"></div>
+    <div class="grain" aria-hidden="true"></div>
+    <div class="grain bright" aria-hidden="true"></div>
+
+    <svg class="figure" id="figure" viewBox="0 0 400 460" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+      <defs>
+        <filter id="soft" x="-40%" y="-40%" width="180%" height="180%">
+          <feGaussianBlur stdDeviation="18"/>
+        </filter>
+        <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ffffff" stop-opacity=".95"/>
+          <stop offset="55%" stop-color="#ffffff" stop-opacity=".55"/>
+          <stop offset="100%" stop-color="#ffffff" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <g filter="url(#soft)" fill="#000">
+        <ellipse cx="200" cy="182" rx="84" ry="104"/>
+        <path d="M28 470 C46 340 124 296 200 296 C276 296 354 340 372 470 Z"/>
+      </g>
+      <circle id="eyeL" cx="172" cy="176" r="16" fill="url(#glow)"/>
+      <circle id="eyeR" cx="228" cy="176" r="16" fill="url(#glow)"/>
+    </svg>
+
+    <article class="paper" id="paper">
+      <h1 class="title" id="title">十月手记</h1>
+      <p class="meta" id="meta">—— 一个普通的下午 ——</p>
+      <div class="lines" id="lines"></div>
+    </article>
+
+    <div class="follower" id="follower" aria-hidden="true"></div>
+
+    <div class="hint" id="hint">向下滑动<span>↓</span></div>
+
+    <div class="final" id="final">
+      <p class="fline" id="fline">你回头了吗？</p>
+      <p class="fsub" id="fsub">↑ 把滚动条拉回最上面</p>
+    </div>
+
+    <div class="jump" id="jump" aria-hidden="true">
+      <svg viewBox="0 0 400 400">
+        <defs>
+          <filter id="jf" x="-15%" y="-15%" width="130%" height="130%">
+            <feTurbulence type="fractalNoise" baseFrequency="0.02" numOctaves="2" result="n"/>
+            <feDisplacementMap in="SourceGraphic" in2="n" scale="14"/>
+            <feGaussianBlur stdDeviation="1.4"/>
+          </filter>
+          <radialGradient id="jbg" cx="50%" cy="45%" r="72%">
+            <stop offset="0%" stop-color="#161616"/>
+            <stop offset="100%" stop-color="#000"/>
+          </radialGradient>
+        </defs>
+        <rect width="400" height="400" fill="url(#jbg)"/>
+        <g filter="url(#jf)" fill="#d6d1c6" transform="rotate(-3 200 200)">
+          <ellipse cx="138" cy="168" rx="25" ry="32"/>
+          <ellipse cx="262" cy="168" rx="25" ry="32"/>
+          <path d="M112 272 Q200 330 292 268 Q200 302 112 272 Z"/>
+        </g>
+        <circle cx="142" cy="172" r="7" fill="#080808"/>
+        <circle cx="258" cy="172" r="7" fill="#080808"/>
+      </svg>
+    </div>
+
+    <button class="sound" id="soundBtn" type="button" aria-pressed="false">声音 · 关</button>
+
+    <footer class="credit">
+      <a href="https://copyright.shiorko.dpdns.org" target="_blank" rel="noopener">© 2026 Shiorko. All rights reserved.</a>
+    </footer>
+  </section>
+</div>
+
+<script>
+(function () {
+  'use strict';
+
+  /* ---------------- 文案脚本 ---------------- */
+  var LINES = [
+    /* 0 日期 */
+    { from: 0.00, stages: [
+      [0.00, '十月十七日，晴。'],
+      [0.60, '十月十七日，阴。'],
+      [0.72, '十月十七日，没有太阳。'],
+      [0.84, '十月十七日，有人把太阳关掉了。'],
+      [0.92, '十月十七日，天早就黑了。']
+    ]},
+    /* 1 擦窗 */
+    { from: 0.00, stages: [
+      [0.00, '下午三点，我像往常一样把窗户擦了一遍。'],
+      [0.15, '下午三点，我像往常一样把窗子擦了一遍。'],
+      [0.27, '下午三点，我像往常一样把自己擦了一遍。'],
+      [0.39, '下午三点，它像往常一样把我擦了一遍。'],
+      [0.51, '下午三点，它像往常一样把窗户擦了一遍。'],
+      [0.63, '下午三点，它擦的不是窗户。'],
+      [0.75, '下午三点，它擦的是你正在看的这块玻璃。']
+    ]},
+    /* 2 阳光 */
+    { from: 0.00, stages: [
+      [0.00, '阳光照进来，房间里很干净。'],
+      [0.19, '光照进来，房间里很干净。'],
+      [0.31, '光照进来，房间里很安静。'],
+      [0.43, '有什么照进来，房间里很干净。'],
+      [0.55, '有东西照进来，房间里很干净。'],
+      [0.67, '房间里有什么，它很干净。'],
+      [0.79, '房间里有东西，它一直在看你。']
+    ]},
+    /* 3 茶 */
+    { from: 0.00, stages: [
+      [0.00, '茶还热着，我把字写完了。'],
+      [0.35, '茶凉了，我把字写完了一半。'],
+      [0.47, '茶凉了，字还没写完。'],
+      [0.59, '茶凉了。字不是我写的。'],
+      [0.71, '茶是凉的。这页纸也是凉的。']
+    ]},
+    /* 4 台阶（数字随进度涨） */
+    { from: 0.20, dyn: 'steps', stages: [
+      [0.20, '我数了数，家里一共 {N} 级台阶。'],
+      [0.36, '我数了数，一共 {N} 级台阶。'],
+      [0.50, '昨天还是十六级。现在是 {N} 级。'],
+      [0.64, '{N} 级。我数的时候它们还在长。'],
+      [0.78, '我数了数，{N} 级。我没数完。']
+    ]},
+    /* 5 第二段 */
+    { from: 0.30, stages: [
+      [0.30, '（这一行不是我写的。）'],
+      [0.42, '（但字迹是我的。）'],
+      [0.54, '（它学得很快。）']
+    ]},
+    /* 6 门 */
+    { from: 0.36, stages: [
+      [0.36, '傍晚六点，有人敲了三下门。'],
+      [0.46, '我没有去开。'],
+      [0.55, '门自己开了。'],
+      [0.65, '门外没有人。'],
+      [0.76, '……它已经进来了。']
+    ]},
+    /* 7 椅子 */
+    { from: 0.44, stages: [
+      [0.44, '我的椅子响了一声。'],
+      [0.54, '我没有动。'],
+      [0.62, '它又响了一声。'],
+      [0.70, '这次近了一点。'],
+      [0.79, '它在往这边挪。']
+    ]},
+    /* 8 自我指涉（像素数） */
+    { from: 0.50, dyn: 'scroll', stages: [
+      [0.50, '你正在向下滚动。'],
+      [0.60, '你还在向下滚动。'],
+      [0.70, '你已经滑了 {N} 像素。'],
+      [0.80, '它数得比你快。']
+    ]},
+    /* 9 停下来 */
+    { from: 0.58, stages: [
+      [0.58, '你可以停下来了。'],
+      [0.68, '你没有停。'],
+      [0.78, '你停不下来。'],
+      [0.87, '停下也用不着。剩下的路它会带你走。']
+    ]},
+    /* 10 它在后面 */
+    { from: 0.64, stages: [
+      [0.64, '它在你后面。'],
+      [0.73, '——只是离得有点远。'],
+      [0.81, '——现在不远了。'],
+      [0.89, '——它就在你的椅子后面。']
+    ]},
+    /* 11 写坏的一行（乱码） */
+    { from: 0.56, corrupt: true, stages: [
+      [0.56, '它把这一行写坏了。'],
+      [0.72, '它想把这一行修好。'],
+      [0.86, '它修不好了。它很生气。']
+    ]},
+    /* 12 再往下 */
+    { from: 0.70, stages: [
+      [0.70, '再往下一点。'],
+      [0.79, '它想让你看完。'],
+      [0.87, '它是这么写的。'],
+      [0.92, '还剩最后一点。']
+    ]},
+    /* 13 打字机 */
+    { from: 0.78, until: 0.885, typed: true, text: '你 后 面 有 人' },
+    /* 14 镜像 */
+    { from: 0.84, mirror: true, stages: [
+      [0.84, '你身后的空气在动。'],
+      [0.90, '它跟着你在呼吸。']
+    ]},
+    /* 15 最后 */
+    { from: 0.90, stages: [
+      [0.90, '……'],
+      [0.93, '现在可以回头了。']
+    ]}
+  ];
+
+  var TITLE_STAGES = [
+    [0.00, '十月手记'],
+    [0.55, '十 月 手 记'],
+    [0.74, '不 要 再 往 下 了'],
+    [0.88, '它 记 下 了 你'],
+    [0.95, '你 回 头 了 吗']
+  ];
+  var TITLE_SEEN = [
+    [0.00, '你 回 来 了'],
+    [0.40, '你 回 来 了'],
+    [0.70, '它 没 走'],
+    [0.95, '你 回 头 了 吗']
+  ];
+
+  var META_STAGES = [
+    [0.00, '—— 一个普通的下午 ——'],
+    [0.40, '—— 一个普通的下午 ——'],
+    [0.55, '—— 下午还没有结束 ——'],
+    [0.72, '—— 已经是晚上了 ——'],
+    [0.86, '—— 天早就黑了 ——'],
+    [0.94, '—— 它早就来了 ——']
+  ];
+
+  var FINAL_STAGES = [
+    [0.93, '你回头了吗？'],
+    [0.962, '别回头。'],
+    [0.985, '你已经在回头了。'],
+    [0.997, '它一直都在。']
+  ];
+
+  var SEEN_LINES = {
+    0: '十月十七日，晴。你已经知道了。',
+    1: '下午三点，它已经在你身后。',
+    2: '房间里很干净，只有你和你的影子。',
+    3: '茶还热着。你想再往下滑吗？'
+  };
+
+  /* 颜色关键帧 */
+  var BG = [
+    [0.00, [250, 247, 240]],
+    [0.32, [242, 238, 229]],
+    [0.55, [214, 209, 199]],
+    [0.70, [170, 165, 155]],
+    [0.80, [64, 61, 58]],
+    [0.88, [18, 17, 16]],
+    [0.95, [7, 7, 7]]
+  ];
+  var INK = [
+    [0.00, [26, 24, 22]],
+    [0.58, [34, 32, 30]],
+    [0.74, [24, 22, 20]],
+    [0.79, [24, 22, 20]],
+    [0.835, [198, 193, 184]],
+    [0.96, [212, 208, 200]]
+  ];
+  var THUMB = [
+    [0.00, [216, 210, 196]],
+    [0.62, [96, 92, 86]],
+    [0.86, [150, 26, 26]],
+    [0.97, [190, 20, 20]]
+  ];
+
+  /* ---------------- DOM ---------------- */
+  var root = document.documentElement;
+  var stage = document.getElementById('stage');
+  var linesEl = document.getElementById('lines');
+  var paper = document.getElementById('paper');
+  var titleEl = document.getElementById('title');
+  var metaEl = document.getElementById('meta');
+  var figure = document.getElementById('figure');
+  var eyeL = document.getElementById('eyeL');
+  var eyeR = document.getElementById('eyeR');
+  var finalEl = document.getElementById('final');
+  var fline = document.getElementById('fline');
+  var fsub = document.getElementById('fsub');
+  var jumpEl = document.getElementById('jump');
+  var follower = document.getElementById('follower');
+  var soundBtn = document.getElementById('soundBtn');
+
+  var lineEls = LINES.map(function (def) {
+    var p = document.createElement('p');
+    p.className = 'ln' + (def.mirror ? ' mirror' : '');
+    linesEl.appendChild(p);
+    return { el: p, def: def, last: '', visible: false };
+  });
+
+  /* ---------------- 工具 ---------------- */
+  function mix(stops, t) {
+    if (t <= stops[0][0]) return stops[0][1];
+    var n = stops.length;
+    if (t >= stops[n - 1][0]) return stops[n - 1][1];
+    for (var i = 0; i < n - 1; i++) {
+      var a = stops[i], b = stops[i + 1];
+      if (t >= a[0] && t <= b[0]) {
+        var k = (t - a[0]) / (b[0] - a[0] || 1);
+        return [
+          Math.round(a[1][0] + (b[1][0] - a[1][0]) * k),
+          Math.round(a[1][1] + (b[1][1] - a[1][1]) * k),
+          Math.round(a[1][2] + (b[1][2] - a[1][2]) * k)
+        ];
+      }
+    }
+    return stops[n - 1][1];
+  }
+  function rgb(c) { return 'rgb(' + c[0] + ',' + c[1] + ',' + c[2] + ')'; }
+  function clamp01(x) { return x < 0 ? 0 : x > 1 ? 1 : x; }
+  function smoothstep(a, b, x) {
+    var k = clamp01((x - a) / (b - a || 1));
+    return k * k * (3 - 2 * k);
+  }
+  function pick(stages, t) {
+    var s = '';
+    for (var i = 0; i < stages.length; i++) {
+      if (t >= stages[i][0]) s = stages[i][1];
+      else break;
+    }
+    return s;
+  }
+
+  /* 给文字加组合符，做“写坏了”的效果（固定种子，结果稳定） */
+  var MARKS = ['\u0300','\u0301','\u0302','\u0303','\u0308','\u030a','\u0327','\u0331','\u0332','\u0336'];
+  var seed = 20261017;
+  function rnd() { seed = (seed * 1103515245 + 12345) & 0x7fffffff; return seed / 0x7fffffff; }
+  function corrupt(s) {
+    var out = '';
+    for (var i = 0; i < s.length; i++) {
+      out += s[i];
+      if (s[i] > '\u4e00' && s[i] < '\u9fff' && rnd() < 0.9) {
+        out += MARKS[Math.floor(rnd() * MARKS.length)];
+        if (rnd() < 0.55) out += MARKS[Math.floor(rnd() * MARKS.length)];
+        if (rnd() < 0.25) out += MARKS[Math.floor(rnd() * MARKS.length)];
+      }
+    }
+    return out;
+  }
+  LINES.forEach(function (def) {
+    if (def.corrupt) {
+      for (var i = 0; i < def.stages.length; i++) def.stages[i][1] = corrupt(def.stages[i][1]);
+    }
+  });
+
+  /* ---------------- 状态 ---------------- */
+  var max = 1;
+  var target = 0, cur = 0;
+  var mx = 0, my = 0, pmx = 0, pmy = 0;
+  var pointerX = -999, pointerY = -999, fx = -999, fy = -999, pointerSeen = false;
+  var seen = false;
+  var titleCurrent = '', docTitleCurrent = '';
+  var jumpDone = false;
+
+  function measure() {
+    max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+    target = clamp01(window.scrollY / max);
+  }
+  function onScroll() { target = clamp01(window.scrollY / max); }
+  function onMove(e) {
+    pointerSeen = true;
+    pointerX = e.clientX; pointerY = e.clientY;
+    mx = (e.clientX / window.innerWidth - 0.5) * 2;
+    my = (e.clientY / window.innerHeight - 0.5) * 2;
+  }
+
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', measure);
+  window.addEventListener('mousemove', onMove, { passive: true });
+  window.addEventListener('touchmove', function (e) {
+    if (e.touches && e.touches[0]) {
+      pointerSeen = true;
+      pointerX = e.touches[0].clientX; pointerY = e.touches[0].clientY;
+      mx = (pointerX / window.innerWidth - 0.5) * 2;
+      my = (pointerY / window.innerHeight - 0.5) * 2;
+    }
+  }, { passive: true });
+
+  /* ---------------- 声音（默认关闭） ---------------- */
+  var audioOn = false, actx = null, droneGain = null, osc1 = null, osc2 = null;
+  function initAudio() {
+    if (actx) return;
+    var AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    actx = new AC();
+    osc1 = actx.createOscillator(); osc1.type = 'sine'; osc1.frequency.value = 44;
+    osc2 = actx.createOscillator(); osc2.type = 'sawtooth'; osc2.frequency.value = 55.3;
+    var lp = actx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 110; lp.Q.value = 3;
+    droneGain = actx.createGain(); droneGain.gain.value = 0;
+    osc1.connect(lp); osc2.connect(lp); lp.connect(droneGain); droneGain.connect(actx.destination);
+    osc1.start(); osc2.start();
+  }
+  function setAudio(v) {
+    audioOn = v;
+    soundBtn.textContent = v ? '声音 · 开' : '声音 · 关';
+    soundBtn.setAttribute('aria-pressed', v ? 'true' : 'false');
+    if (v) { initAudio(); if (actx && actx.state === 'suspended') actx.resume(); }
+    else if (droneGain) droneGain.gain.value = 0;
+  }
+  soundBtn.addEventListener('click', function () { setAudio(!audioOn); });
+
+  function burst() {
+    if (!audioOn || !actx) return;
+    var len = 0.35, sr = actx.sampleRate;
+    var buf = actx.createBuffer(1, Math.floor(sr * len), sr);
+    var d = buf.getChannelData(0);
+    for (var i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / d.length);
+    var src = actx.createBufferSource(); src.buffer = buf;
+    var g = actx.createGain();
+    g.gain.setValueAtTime(0.55, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.001, actx.currentTime + len);
+    var bp = actx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 900; bp.Q.value = 0.7;
+    src.connect(bp); bp.connect(g); g.connect(actx.destination);
+    src.start();
+  }
+
+  /* ---------------- 闪现 ---------------- */
+  function triggerJump() {
+    jumpEl.classList.add('on');
+    stage.classList.add('shake');
+    burst();
+    setTimeout(function () { jumpEl.classList.remove('on'); }, 260);
+    setTimeout(function () { stage.classList.remove('shake'); }, 700);
+  }
+
+  /* ---------------- 渲染 ---------------- */
+  function render(t) {
+    root.style.setProperty('--t', t.toFixed(4));
+
+    var bg = mix(BG, t), ink = mix(INK, t), thumb = mix(THUMB, t);
+    root.style.setProperty('--bg', rgb(bg));
+    root.style.setProperty('--ink', rgb(ink));
+    root.style.setProperty('--thumb', rgb(thumb));
+    root.style.setProperty('--muted',
+      'rgba(' + Math.round(ink[0]) + ',' + Math.round(ink[1]) + ',' + Math.round(ink[2]) + ',0.55)');
+
+    /* 标题 */
+    var titleTxt = pick(seen && t < 0.12 ? TITLE_SEEN : TITLE_STAGES, t);
+    if (titleTxt !== titleCurrent) {
+      titleCurrent = titleTxt;
+      titleEl.textContent = titleTxt;
+    }
+    metaEl.textContent = pick(META_STAGES, t);
+
+    /* 浏览器标签页 */
+    var docT = '十月手记';
+    if (t > 0.94) docT = '你回头了吗';
+    else if (t > 0.86) docT = '它就在你后面';
+    else if (t > 0.74) docT = '别回头';
+    else if (t > 0.62) docT = '它记下了你';
+    else if (t > 0.5) docT = '你还在往下滑';
+    if (seen && t < 0.12) docT = '你回来了';
+    if (docT !== docTitleCurrent) { docTitleCurrent = docT; document.title = docT; }
+
+    /* 正文 */
+    var stepsN = 17 + Math.floor(Math.max(0, t - 0.10) * 26);
+    for (var i = 0; i < lineEls.length; i++) {
+      var item = lineEls[i], def = item.def;
+      var txt = '';
+      if (t >= def.from) {
+        if (def.typed) {
+          var k = clamp01((t - def.from) / (def.until - def.from));
+          var full = def.text;
+          txt = full.slice(0, Math.round(k * full.length));
+          if (k < 1 && txt.length) txt += '▌';
+        } else {
+          txt = pick(def.stages, t);
+        }
+        if (seen && t < 0.12 && SEEN_LINES[i]) txt = SEEN_LINES[i];
+        if (def.dyn === 'scroll') txt = txt.replace('{N}', String(Math.round(window.scrollY)));
+        if (def.dyn === 'steps') txt = txt.replace('{N}', String(stepsN));
+      }
+
+      if (txt !== item.last) {
+        item.last = txt;
+        item.el.textContent = txt;
+        if (txt !== '' && t > 0.42) {
+          item.el.classList.remove('flick');
+          void item.el.offsetWidth;
+          item.el.classList.add('flick');
+        }
+      }
+      var vis = txt !== '';
+      if (vis !== item.visible) {
+        item.visible = vis;
+        item.el.classList.toggle('on', vis);
+      }
+    }
+
+    /* 抖动 */
+    paper.classList.toggle('deep', t > 0.86);
+    if (t > 0.86) {
+      var amp = (t - 0.86) * 20;
+      paper.style.setProperty('--jx', (Math.random() * amp - amp / 2).toFixed(1) + 'px');
+      paper.style.setProperty('--jy', (Math.random() * amp - amp / 2).toFixed(1) + 'px');
+    }
+
+    /* 人影升起 */
+    var rise = smoothstep(0.46, 0.92, t);
+    var figOpacity = smoothstep(0.46, 0.88, t) * 0.94;
+    figure.style.opacity = figOpacity.toFixed(3);
+    var figY = (1 - rise) * 46;
+    figure.style.transform = 'translate(calc(-50% + ' + (pmx * 16).toFixed(1) + 'px), ' + figY.toFixed(1) + '%)';
+
+    /* 眼睛在暗处睁开 */
+    var eyeOp = smoothstep(0.84, 0.97, t);
+    eyeL.style.opacity = eyeOp.toFixed(3);
+    eyeR.style.opacity = eyeOp.toFixed(3);
+    var eyeX = pmx * 6, eyeY = pmy * 4;
+    eyeL.setAttribute('cx', (172 + eyeX).toFixed(1));
+    eyeL.setAttribute('cy', (176 + eyeY).toFixed(1));
+    eyeR.setAttribute('cx', (228 + eyeX).toFixed(1));
+    eyeR.setAttribute('cy', (176 + eyeY).toFixed(1));
+
+    /* 光标跟随的黑点 */
+    if (pointerSeen) {
+      fx += (pointerX - fx) * 0.05;
+      fy += (pointerY - fy) * 0.05;
+    }
+    var folOp = smoothstep(0.42, 0.52, t) * 0.9 * (1 - smoothstep(0.96, 1, t));
+    follower.style.opacity = folOp.toFixed(3);
+    if (pointerSeen) {
+      follower.style.transform = 'translate(' + (fx - 11).toFixed(1) + 'px,' + (fy - 11).toFixed(1) + 'px)';
+      follower.style.background = t > 0.78
+        ? 'radial-gradient(circle, rgba(255,255,255,.7) 0%, rgba(255,255,255,0) 70%)'
+        : 'radial-gradient(circle, rgba(0,0,0,.75) 0%, rgba(0,0,0,0) 70%)';
+    }
+
+    /* 终幕 */
+    var fOp = smoothstep(0.93, 0.975, t);
+    finalEl.style.opacity = fOp.toFixed(3);
+    finalEl.classList.toggle('show', t > 0.99);
+    var fl = pick(FINAL_STAGES, t);
+    if (fline.textContent !== fl) fline.textContent = fl;
+
+    /* 闪现惊吓（跨过阈值时触发一次，退回 0.9 以下可重来） */
+    if (t > 0.962 && !jumpDone) { jumpDone = true; triggerJump(); }
+    if (t < 0.90) jumpDone = false;
+
+    /* 声音随进度变强 */
+    if (audioOn && droneGain) {
+      var g = 0.015 + smoothstep(0.15, 1, t) * 0.085;
+      droneGain.gain.value = g;
+      if (osc1) osc1.frequency.value = 44 - t * 14;
+      if (osc2) osc2.frequency.value = 55.3 - t * 18;
+    }
+
+    /* 看到终点之后 */
+    if (t > 0.97) seen = true;
+  }
+
+  function frame() {
+    cur += (target - cur) * 0.12;
+    if (Math.abs(target - cur) < 0.0004) cur = target;
+    pmx += (mx - pmx) * 0.07;
+    pmy += (my - pmy) * 0.07;
+    render(cur);
+    requestAnimationFrame(frame);
+  }
+
+  measure();
+
+  /* 调试用：?t=0.5 直接跳到指定进度 */
+  var q = /[?&]t=([0-9.]+)/.exec(location.search);
+  if (q) {
+    document.head.insertAdjacentHTML('beforeend', '<style>*{transition:none!important}</style>');
+    var qt = clamp01(parseFloat(q[1]));
+    window.scrollTo(0, qt * max);
+    target = cur = qt;
+  }
+
+  render(cur);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
